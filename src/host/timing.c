@@ -89,7 +89,7 @@ static ULONGLONG g_setup_ms;
 
 static void song_timing_path(char *out, size_t cap, int make) {
     const char *data = language_data_dir();
-    static const char *const PARTS[] = {"\\ms", "\\ms\\PSP", "\\ms\\PSP\\SAVEDATA", "\\ms\\PSP\\SAVEDATA\\ULJM05472RECOMP"};
+    static const char *const PARTS[] = {"\\ms", "\\ms\\PSP", "\\ms\\PSP\\SAVEDATA", "\\ms\\PSP\\SAVEDATA\\NPJH50465RECOMP"};
     for (int i = 0; make && i < 4; i++) {
         snprintf(out, cap, "%s%s", data, PARTS[i]);
         _mkdir(out);

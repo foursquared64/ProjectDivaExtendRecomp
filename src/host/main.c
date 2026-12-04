@@ -53,8 +53,15 @@
 
 void psp_recomp_register(void);   /* in the generated diva_register.c */
 
-/* The game's image is read straight into RAM. */
-#define MODULE_SPAN      0x01800000u
+/* The ceiling on how wide a module's own mapping may be, for a module linked
+ * below the console's RAM window. Project Diva 1 is statically linked inside
+ * RAM and pays no attention to this; Extend's dump is a relocatable PRX linked
+ * at address 0, so it gets a mapping of its own. The loader now makes that
+ * mapping exactly as wide as the module, and this only stops it reaching over
+ * the video memory at 0x04000000, which the module mapping is checked before
+ * and would otherwise swallow: 24 MB sent the game's own memory scan, which
+ * writes until a write goes missing, running to 0x01800000 and back. */
+#define MODULE_SPAN      0x04000000u
 #define USER_MEMORY_END  0x0A000000u
 #define START_STACK_SIZE 0x00040000u
 
@@ -158,6 +165,12 @@ static void on_savedata_event(int event) {
 static void on_dispatch_miss(uint32_t addr) {
     char why[64];
     snprintf(why, sizeof why, "jump to unknown address 0x%08X", addr);
+    /* The target is named, but what solves a miss is who jumped there. The
+     * report below lists 4,096 function entries, which buries that answer, so
+     * name the last function entered first. DIVA_LOG_INDIRECT=1 makes the
+     * indirect calls leading up to this one print as they succeed. */
+    printf("last function entered: 0x%08X\n", psp_trace_last());
+    fflush(stdout);
     report(why);
     _Exit(3);
 }
@@ -266,14 +279,23 @@ int main(int argc, char **argv) {
     psp_hle_init();
     psp_threadman_set_realtime(1);
     psp_set_miss_handler(on_dispatch_miss);
+    /* The twelve indirect calls that work, each with the function that made
+     * them, are the context for the first one that does not. */
+    extern int psp_log_indirect;
+    if (getenv("DIVA_LOG_INDIRECT")) psp_log_indirect = 1;
     /* DIVA_FPS is for tests: the game's speed follows this rate. */
     const char *fps = getenv("DIVA_FPS");
     psp_display_set_refresh_rate(fps ? strtod(fps, NULL) : ORIGINAL_REFRESH_HZ);
     /* The name other copies see ad hoc; the computer's name when not given. */
     if (getenv("DIVA_NICKNAME")) psp_netadhoc_set_nickname(getenv("DIVA_NICKNAME"));
 
-    /* Everything from the end of .bss up is the game's to allocate. */
-    psp_sysmem_set_range((m.mem_end + 0xFFFu) & ~0xFFFu, USER_MEMORY_END);
+    /* Everything past the image is the game's to allocate. The module's mapping
+     * now ends with the image, so the heap cannot start below the RAM window:
+     * there its writes would fall outside every region. On a real PSP the game
+     * allocates inside RAM too, so this is the shape the firmware had. */
+    uint32_t heap_lo = (m.mem_end + 0xFFFu) & ~0xFFFu;
+    if (heap_lo < PSP_RAM_BASE) heap_lo = PSP_RAM_BASE;
+    psp_sysmem_set_range(heap_lo, USER_MEMORY_END);
     const uint32_t stack = psp_sysmem_alloc(START_STACK_SIZE, 1);
     if (!stack) { fprintf(stderr, "no memory for the start stack\n"); return 1; }
     m.stack_top = stack + START_STACK_SIZE - 16;

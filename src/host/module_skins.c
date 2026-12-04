@@ -18,7 +18,8 @@
  * place. The skin is kept as worn if its base is worn as the screen closes, and in OPTIONS.INI by
  * its name. Miku's Room makes its own list of the modules (AFTER_ROWS, MODULE_AT, DRESS_MIKU).
  *
- * Addresses are for ULJM05472 v1.01, which Tools\build.ps1 checks.
+ * Addresses are still ULJM05472 v1.01's, not NPJH50465's: they have not been relocated yet, so this
+ * code does not engage on Extend. Tools\build.ps1 checks the executable's hash, not these offsets.
  */
 #include "module_skins.h"
 

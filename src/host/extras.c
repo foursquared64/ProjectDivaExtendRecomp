@@ -7,7 +7,8 @@
  * row past its two, so the hooks below supply what those rows do and the words beside them. The
  * main menu has such a table too.
  *
- * Addresses are for ULJM05472 v1.01, which Tools\build.ps1 checks.
+ * Addresses are still ULJM05472 v1.01's, not NPJH50465's: they have not been relocated yet, so this
+ * code does not engage on Extend. Tools\build.ps1 checks the executable's hash, not these offsets.
  */
 
 #include "extras.h"

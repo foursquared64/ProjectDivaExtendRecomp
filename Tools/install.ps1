@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Windows.Forms
 $Root = Split-Path -Parent $PSScriptRoot
 $GameDir = Join-Path $Root "Game"
 $Sysdir = Join-Path $GameDir "PSP_GAME\SYSDIR"
-$Decrypted = Join-Path $Sysdir "ULJM05472_EBOOT.BIN"
+$Decrypted = Join-Path $Sysdir "NPJH50465_EBOOT.BIN"
 $ExpectedElf = "A6334018380F2ECD5E47D8A3F81198015FA6819C"
 
 function Pick-File($title, $filter) {
@@ -49,7 +49,7 @@ if (Test-Path (Join-Path $Sysdir "EBOOT.BIN")) {
 } else {
     Write-Host ""
     Write-Host "Choose the game's ISO in the window that opened."
-    $Iso = Pick-File "Choose the game's ISO (ULJM05472 v1.01)" "Disc image (*.iso)|*.iso"
+    $Iso = Pick-File "Choose the game's ISO (NPJH50465 v1.01)" "Disc image (*.iso)|*.iso"
     New-Item -ItemType Directory -Force $GameDir | Out-Null
     Write-Host "Copying the files from the ISO..."
     & python (Join-Path $PSScriptRoot "extract_iso.py") $Iso $GameDir
@@ -65,7 +65,7 @@ if (-not (Test-Path $Decrypted)) {
     Write-Host "Choose the executable PPSSPP saved (step 2 of INSTALL.md)."
     $Dump = Pick-File "Choose the decrypted EBOOT saved by PPSSPP" "All files (*.*)|*.*"
     if ((Get-FileHash $Dump -Algorithm SHA1).Hash -ne $ExpectedElf) {
-        Stop-With "This executable is not the decrypted one of ULJM05472 v1.01. See step 2 of INSTALL.md."
+        Stop-With "This executable is not the decrypted one of NPJH50465 v1.01. See step 2 of INSTALL.md."
     }
     Copy-Item $Dump $Decrypted
     Write-Host "Executable checked."

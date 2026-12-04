@@ -15,11 +15,11 @@ param(
 $Table = Join-Path $Root "lang\$($Language)_images.txt"
 $LangTool = Join-Path $Root "Tools\lang_images.py"
 $UiTool = Join-Path $Root "Tools\ui_vector.py"
-$HdDir = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\textures_hd"
+$HdDir = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\textures_hd"
 
 if ($Pictures -eq "1") {
     "== translating the pictures ($Language)  $(Get-Date -Format HH:mm:ss)" *>> $Log
-    $LangArt = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\lang\$Language"
+    $LangArt = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\lang\$Language"
     python $LangTool $Game $Table $LangArt $Font $LangArt *>> $Log
     if ($LASTEXITCODE -ne 0) { "FAILED: translate the pictures ($Language)" *>> $Log; exit 1 }
     $PicturesWanted | Set-Content $PicturesStamp

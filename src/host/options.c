@@ -45,7 +45,7 @@ int options_letter_for(int cross) {
 }
 
 static void folder(const char *data_dir, char *out, size_t cap) {
-    snprintf(out, cap, "%s\\ms\\PSP\\SAVEDATA\\ULJM05472RECOMP", data_dir);
+    snprintf(out, cap, "%s\\ms\\PSP\\SAVEDATA\\NPJH50465RECOMP", data_dir);
 }
 
 int options_load(const char *data_dir) {

@@ -15,7 +15,7 @@ import unicodedata
 
 LOAD_ADDRESS = 0x08804000
 FILE_OFFSET = 0x54
-# Where the lyrics are in ULJM05472 v1.01, the only version the build accepts.
+# Where the lyrics are in NPJH50465 v1.01, the only version the build accepts.
 LYRICS = (0x3238CC, 0x32BDD8)
 
 ROWS = {

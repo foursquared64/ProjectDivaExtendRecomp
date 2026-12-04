@@ -1,6 +1,8 @@
 # Changelog
 
-Everything this project has added to or changed about *Hatsune Miku: Project DIVA* (PSP, ULJM05472 v1.01) on PC, newest first. All of it was made with AI; see the [README](README.md#made-with-ai-and-a-note-to-rights-holders).
+Everything the [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp) project added to or changed about *Hatsune Miku: Project DIVA* (PSP, ULJM05472 v1.01) on PC, newest first, carried here as the history this fork starts from. All of it was made with AI; see the [README](README.md#made-with-ai-and-a-note-to-rights-holders).
+
+What has been done since, on Extend, is in [docs/STATUS.md](docs/STATUS.md), not here: this game is not running yet, so there are no player-visible changes to list.
 
 The recompiler's own changes are in the [psprecomp fork](https://github.com/Rhalekey/psprecomp/tree/diva-recomp), branch `diva-recomp`. Those this game depends on are listed here too.
 

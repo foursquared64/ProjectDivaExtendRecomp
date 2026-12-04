@@ -10,7 +10,8 @@
  * found with memory alone as the game finds it; its rows are put in the order chosen, by their
  * modules, the cursor kept on its module, and the table is written in the same order.
  *
- * Addresses are for ULJM05472 v1.01, which Tools\build.ps1 checks.
+ * Addresses are still ULJM05472 v1.01's, not NPJH50465's: they have not been relocated yet, so this
+ * code does not engage on Extend. Tools\build.ps1 checks the executable's hash, not these offsets.
  */
 #include "module_sort.h"
 #include "module_skins.h"

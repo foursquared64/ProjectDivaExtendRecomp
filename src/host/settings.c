@@ -84,7 +84,7 @@ static int load_file(const char *path) {
 
 /* A developer's own file, which players do not have, so all of this is off for them:
  *
- *   %LOCALAPPDATA%\ProjectDivaRecomp\dev.ini
+ *   %LOCALAPPDATA%\ProjectDivaExtendRecomp\dev.ini
  *
  *     DIVA_NO_DEATH = 1
  *     DIVA_COMPARE = 1

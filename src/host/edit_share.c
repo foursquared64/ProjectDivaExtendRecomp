@@ -16,7 +16,7 @@
 #include <string.h>
 #include <windows.h>
 
-#define GAME_ID L"ULJM05472"
+#define GAME_ID L"NPJH50465"
 #define MOST_FILES 128
 #define MOST_EDITS 90
 

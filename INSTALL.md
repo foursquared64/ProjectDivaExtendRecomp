@@ -1,50 +1,64 @@
-# Project DIVA Recomp: how to install and play
+# Project Diva Extend Recomp: how to install and build
 
-This project runs *Hatsune Miku: Project DIVA* (PSP) natively on PC. It includes nothing from the game: each person uses their own copy, and the PC version is generated on their own computer. Do not share the game's files or anything the build generates from them.
+**This is a work in progress: the game loads inside the PC build but does not draw anything yet, so there is nothing to play.** What works, what does not and the current blocker are in [docs/STATUS.md](docs/STATUS.md). The build steps below are current; the sections about playing describe what the project this one was ported from achieves, and have not been confirmed on Extend.
 
-**Made with AI:** I made this whole project with the help of AI (Claude, by Anthropic). The full notice, including how companies connected with the game can reach me, is in the [README](README.md#made-with-ai-and-a-note-to-rights-holders).
+This project runs *Hatsune Miku: Project DIVA extend* (PSP) natively on PC. It includes nothing from the game: each person uses their own copy, and the PC version is generated on their own computer. Do not share the game's files or anything the build generates from them.
 
-What has changed is in the [changelog](CHANGELOG.md).
+**Made with AI:** this project is made with the help of AI (Claude, by Anthropic), following the method of the [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp) project it was ported from, whose author also credits AI. The full notice, including how companies connected with the game can reach me, is in the [README](README.md#made-with-ai-and-a-note-to-rights-holders).
+
+What the original project changed is in the [changelog](CHANGELOG.md).
 
 ## What you need
 
 - Windows 10 or 11.
-- The game's ISO: Japanese, **ULJM05472 v1.01**. The installer checks the version.
+- The game's ISO: Japanese, **NPJH50465 v1.01**, the PlayStation Network edition. The build script checks its version by hash, so another version or a differently patched copy will be refused.
 - The [PPSSPP](https://www.ppsspp.org/) emulator, only for step 2.
 - [Git](https://git-scm.com/downloads), only for step 1.
 - [Python](https://www.python.org/downloads/). On the first screen of its installer, tick **Add python.exe to PATH**.
-- Internet during installation, to download the compiler, controller support and the dictionary for romaji lyrics.
-- About 5 GB free.
+- Internet during installation, to download the compiler, SDL, FFmpeg, controller support and the dictionary for romaji lyrics.
+- About 2.5 GB free besides the ISO (the compiler and libraries take about 0.6 GB in your App Data folder, the build about 1 GB in the project folder, the extracted game data about 0.5 GB), plus 1.8 GB more if you keep the ISO where the build can reach it.
 
 ## 1. Download the project
 
 In a folder with a simple path, such as `C:\ProjectDiva`, run:
 
 ```
-git clone --recurse-submodules https://github.com/Rhalekey/ProjectDivaRecomp.git
+git clone --recursive https://github.com/<your-username>/ProjectDivaExtendRecomp.git
 ```
 
 GitHub's "Download ZIP" button will not work, because it leaves out the recompiler, which is in a submodule.
 
-## 2. Extract the game's executable
+## 2. Get the game's executable out of the ISO
 
-The executable on the ISO is encrypted, and the project needs the open version, which PPSSPP saves for you:
+The executable inside the ISO is encrypted, and the project needs the open version.
 
 1. In PPSSPP, go to **Settings > Tools > Developer tools** and turn on **Dump Decrypted EBOOT.BIN on game boot**.
 2. Open the game, wait for the first screen to appear, and close it.
-3. The file is in PPSSPP's memory stick folder, in `memstick\PSP\SYSTEM\DUMP`, with `ULJM05472` in its name.
+3. The file is in PPSSPP's memory stick folder, in `memstick\PSP\SYSTEM\DUMP`, with `NPJH50465` in its name. Copy it into `PSP_GAME\SYSDIR\` of the folder you give the build.
 
 Menu names can vary with PPSSPP's version and language. If you cannot find the option, look for "Dump" in the developer tools.
 
-## 3. Install
+**A note on what that dump is and is not.** It is a plain, open executable, and the build accepts it, and it is what the current `Tools\build.ps1` expects. But PPSSPP writes it without the module's tables of firmware calls, and a PSP game cannot start its own threads without those tables. That is why the game loads and then does nothing, and this project is moving to recovering the tables by decrypting the ISO's own `EBOOT.BIN` instead, which keeps them. Until that lands, follow this step as written; [docs/STATUS.md](docs/STATUS.md) says where the change stands.
 
-Double-click **`Install.bat`**. It asks for the ISO and the file from step 2, checks both, and compiles the game.
+## 3. Build
 
-Compiling is slow, and it is normal for it to seem stuck: it can take a long time. It only happens once.
+Double-click **`Install.bat`**, or run the script yourself:
 
-## 4. Play
+```
+powershell -ExecutionPolicy Bypass -File Tools\build.ps1 -Game <folder holding PSP_GAME>
+```
 
-Double-click **`Play.bat`**. After the intros, the game asks for a language: Japanese, English, German, French, Spanish or Italian.
+It asks for the ISO and the executable from step 2, checks both, installs a compiler once into `%LOCALAPPDATA%\ProjectDivaExtendRecomp`, generates C from the executable, builds `build\game\diva.exe`, links it against SDL and FFmpeg, and then runs the result for a short time to see how far the game gets.
+
+Compiling is slow, and it is normal for it to seem stuck: generating the C alone writes about 180 MB of it, in 1,156 files. It happens once; later builds only regenerate when the executable, the recompiler or the list of hooks has changed.
+
+Logs go to `build\logs\`, and the last frame drawn, if any, to `build\`.
+
+## 4. Run it
+
+Double-click **`Play.bat`**. Right now this starts the host with the game module inside it: the window appears, the frame clock runs at the PSP's 60 fps, and nothing is drawn yet, for the reason in step 2.
+
+The keys the host maps, as set by the project this one was ported from. These bindings are wired by code that has not been confirmed on Extend, so they may not all respond yet:
 
 | Keyboard | PSP button |
 |---|---|
@@ -63,23 +77,15 @@ Xbox, PS4 and PS5 controllers and Nintendo's Pro Controller should work over USB
 
 Buttons go by position, not by what is printed on them. The bottom button is always the PSP's Cross: A on Xbox, ✕ on PlayStation and B on Nintendo.
 
-## 5. Options
-
-- **Note timing**, in Options: **strongly recommended before you play seriously.** Play one song following the sound, then come back to this row, which says how late or early your presses were, and press left or right until it says on time. Check it again if you change your headphones, speakers or monitor.
-- **Options**, in the main menu: volume, background dim, note timing, language, song names and lyrics in romaji, the confirm button, and changing keys and buttons. Each button can have a second key, which helps with fast repeated notes.
-- **Graphics**, in the main menu: display mode, resolution, smoothing, image shape and the frame rate counter.
-
-Ad hoc play works between computers on the same local network; allow `diva.exe` on private networks when Windows asks. The opening movie needs FFmpeg, which the build downloads; if it could not, the build says so and the movie is skipped.
-
 ## If something goes wrong
 
-Open an [issue](https://github.com/Rhalekey/ProjectDivaRecomp/issues) saying what you were doing, with the files `build\logs\build.txt` and `build\logs\run.txt`, from the project's folder. Your home folder is written as `%USERPROFILE%` in them, so your user name does not show in those paths, but give them a look first if you prefer. Never attach the game's files.
+Open an [issue](https://github.com/Rhalekey/ProjectDivaExtendRecomp/issues) saying what you were doing, with the files `build\logs\build.txt` and `build\logs\run.txt`, from the project's folder. Your home folder is written as `%USERPROFILE%` in them, so your user name does not show in those paths, but give them a look first if you prefer. Never attach the game's files.
 
 | What appears | What to do |
 |---|---|
 | `Python not found` | Install Python, ticking **Add python.exe to PATH**, and open the installer again |
-| `This ISO is not the original ULJM05472 v1.01` | Your copy is another version or is patched. The original is needed |
-| `This executable is not the decrypted one of ULJM05472 v1.01` | Choose the file from step 2, not the `EBOOT.BIN` from the ISO |
+| `This ISO is not the pinned extend NPJH50465 v1.01` | Your copy is another version or is patched. The build names the hash it wanted and the hash it found |
+| `This executable is not the decrypted one of NPJH50465 v1.01` | Choose the file from step 2, not the `EBOOT.BIN` from the ISO |
 | A controller does not respond | Try another USB port |
 | `An Application Control policy has blocked this file`, or the installer warns about Smart App Control | See below |
 
@@ -94,4 +100,4 @@ The game is compiled on your PC and has no digital signature, and Windows 11's *
 - **`On`:** it is blocking the game. To play on this PC, it has to be turned off in **Windows Security > App & browser control > Smart App Control settings**. **That decision is yours:** it is a system protection, and in many versions of Windows it can only be turned back on by reinstalling Windows. Read the warning before confirming, or use another PC.
 - **`Off`:** the cause is something else, such as a company or school policy. In that case, talk to whoever manages the PC.
 
-Your saves are in `%LOCALAPPDATA%\ProjectDivaRecomp\data\ms\PSP\SAVEDATA`.
+Your saves, once the game gets as far as saving, are in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\ms\PSP\SAVEDATA`.

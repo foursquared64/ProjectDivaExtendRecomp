@@ -3,14 +3,14 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\build.ps1 [-Game <dir>] [-Edition raw|recommended] [-Seconds <n>] [-SkipTests] [-SaveTextures] [-Player] [-Second]
 #
 # -Second also starts a second copy of the game, to try ad hoc play on one computer: its saves are a
-# copy of the main save and options only (no Edits, no music), in %LOCALAPPDATA%\ProjectDivaRecomp\data2,
+# copy of the main save and options only (no Edits, no music), in %LOCALAPPDATA%\ProjectDivaExtendRecomp\data2,
 # and its log is build\logs\run2.txt.
 #
 # -Player ignores the test switches in dev.ini, as Play.bat does. They are in src\host\settings.c.
 #
-# -Game is the folder holding PSP_GAME; its SYSDIR needs ULJM05472_EBOOT.BIN, the
+# -Game is the folder holding PSP_GAME; its SYSDIR needs NPJH50465_EBOOT.BIN, the
 # decrypted executable dumped with PPSSPP. The compiler is installed once into
-# %LOCALAPPDATA%\ProjectDivaRecomp, not system-wide. Output and logs go to build\.
+# %LOCALAPPDATA%\ProjectDivaExtendRecomp, not system-wide. Output and logs go to build\.
 
 param(
     [string]$Game = "",
@@ -27,13 +27,17 @@ $Root = Split-Path -Parent $PSScriptRoot
 if (-not $Game) {
     $Game = (Get-ChildItem $Root -Directory | Where-Object { Test-Path (Join-Path $_.FullName "PSP_GAME") } | Select-Object -First 1).FullName
 }
-$Elf = Join-Path $Game "PSP_GAME\SYSDIR\ULJM05472_EBOOT.BIN"
+$Elf = Join-Path $Game "PSP_GAME\SYSDIR\NPJH50465_EBOOT.BIN"
 if (-not (Test-Path $Elf)) { Write-Host "Could not find $Elf. See INSTALL.md."; exit 1 }
 
 # Everything this project knows about the game's code and files is for this one version.
-$ExpectedElf = "A6334018380F2ECD5E47D8A3F81198015FA6819C"
+# This is the decrypted EBOOT PPSSPP dumps when it boots this ISO. The ISO's UPDATE files are zeroed
+# placeholders and the 1.01 patch really sits inside DATA1.DNS, so this original EBOOT is the base
+# module the ISO boots; the patch lands in memory at run time. Re-check hook addresses against what
+# the game actually runs.
+$ExpectedElf = "394E93E083B014BB547EB4FA6200CAB36E532BD4"
 if ((Get-FileHash $Elf -Algorithm SHA1).Hash -ne $ExpectedElf) {
-    Write-Host "This executable is not ULJM05472 v1.01, or it was not extracted decrypted."
+    Write-Host "This executable is not NPJH50465 v1.01, or it was not extracted decrypted."
     Write-Host "Expected SHA-1 $ExpectedElf. See INSTALL.md."
     exit 1
 }
@@ -80,7 +84,7 @@ function Fail($name) {
 }
 
 # ---- toolchain: a path without spaces, because cmd has to run these wrappers
-$Tc = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\toolchain"
+$Tc = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\toolchain"
 $Py = Join-Path $Tc "Scripts\python.exe"
 if (-not (Test-Path (Join-Path $Tc "Scripts\zcc.cmd"))) {
     Step "installing the compiler"
@@ -104,11 +108,11 @@ $Tools = @(
 $FfVersion = "n8.1.3-9-g29e619e767"
 $FfName = "ffmpeg-$FfVersion-win64-lgpl-shared-8.1"
 $FfHash = "3E47BDA1607740550141E37C0E49D1E5182B34699F15ADFD137EE266D346811A"
-$FfDir = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\$FfName"
+$FfDir = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\$FfName"
 $FfDlls = @("avcodec-62.dll", "avutil-60.dll", "swresample-6.dll", "avformat-62.dll")
 $SdlVersion = "3.4.18"
 $SdlHash = "75C2C0FC74E7D1206AAEDC22893A35887332F4F85F5C8B74FDDC10D177985F2C"
-$SdlDir = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\SDL3-$SdlVersion"
+$SdlDir = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\SDL3-$SdlVersion"
 $SdlDll = Join-Path $SdlDir "SDL3.dll"
 $FfJob = $null
 if (-not (Test-Path (Join-Path $FfDir "include\libavcodec\avcodec.h")) -or -not (Test-Path (Join-Path $FfDir "bin\avformat-62.dll"))) {
@@ -195,17 +199,22 @@ if ($LASTEXITCODE -ne 0) { Fail "compile the recompiler" }
 Step "generating C from the game"
 New-Item -ItemType Directory -Force $Gen | Out-Null
 $Recomp = Join-Path $Out "third_party\psprecomp\tools\allegrexrecomp\allegrexrecomp.exe"
-# translation.c, letters.c, controls.c, hooks.c, extras.c, timing.c, song_sort.c, module_sort.c and practice.c say what these are.
-$Hooks = @(
-    "0883D598", "0883EC34", "0883F104", "08851CD8", "08AF1C54", "08815FF4", "08ABF1B8", "0886B304", "08864C90", "08AD49B4",
-    "08AB5908", "08AB5A4C", "08AB5448", "08AB5528", "08AB59A0", "08AB41C4", "08AB4C58", "08AB4D18", "08AB5EF0", "08AB5F38", "08AB4384",
-    "08857818", "08857E70", "08858200", "08858314", "08AC00B0", "08AC0514", "08862198", "0886B08C", "08AB36B0", "08AB179C",
-    "088628A8", "08A8C1A8", "08A94C70", "0885BBD0", "08AC1F0C", "08AF2344"
-)
+# TODO (next task): these addresses belonged to Project DIVA 1. None have been found again in this
+# game's code yet, so the list is empty: the generated code calls no host hook and the game boots as
+# itself (raw edition). The hook functions in hooks.c, controls.c, timing.c, song_sort.c,
+# module_sort.c and practice.c will each get a new address once Claude relocates them against this
+# EBOOT and confirms them at run time in PPSSPP.
+$Hooks = @()
 $GenStamp = Join-Path $Out "generated_from.txt"
 $GenWanted = "$ExpectedElf $((Get-FileHash $Recomp).Hash) $($Hooks -join ' ')"
 if ((Is-Stale $GenStamp $GenWanted) -or -not (Test-Path (Join-Path $Gen "diva_register.c"))) {
     Remove-Item $GenStamp -ErrorAction SilentlyContinue
+    # The recompiler writes a different number of units for every game, and the build compiles
+    # whatever CMake found in this folder. A unit left over from the previous game is compiled as
+    # if it were current: switching from Project DIVA 1 left 1,153 units where this game writes
+    # 428, and the stale ones called functions this module does not have. Clear the folder, so a
+    # regeneration cannot be judged against the last game's code.
+    if (Test-Path $Gen) { Get-ChildItem $Gen -File | Remove-Item -Force }
     & $Recomp funcs $Elf *>> $Log
     & $Recomp emit $Elf $Gen diva ($Hooks | ForEach-Object { "--hook"; $_ }) *>> $Log
     if ($LASTEXITCODE -ne 0) { Fail "generate C" }
@@ -252,14 +261,25 @@ if ($said -ne "ok") {
 }
 if (Test-Path $SdlDll) { Copy-Item -Force $SdlDll $Out }
 
-$HdDir = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\textures_hd"
+$HdDir = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\textures_hd"
 New-Item -ItemType Directory -Force $HdDir | Out-Null
+
+if (-not $BuildOnly) {
+# The HUD, the font and the pictures with words all read the game's own art out of
+# media\afs\DivaDataList.afs. Not every game keeps its art there -- an Extend build
+# carries it in CRI archives instead -- so when the file is absent these three
+# simply do not run, and the game still works with its own art.
+$Archive = Join-Path $Game "PSP_GAME\USRDIR\media\afs\DivaDataList.afs"
+$HaveArchive = Test-Path $Archive
+if (-not $HaveArchive) {
+    Write-Host "Note: $Archive is not in this game, so its HUD, font and word pictures are left as the game made them."
+}
 
 # ---- the song screen's HUD, drawn from vectors. Made again when the drawing changes.
 $HudTool = Join-Path $Root "Tools\hud_vector.py"
 $HudStamp = Join-Path $HdDir "hud_made_from.txt"
 $HudWanted = (Get-FileHash $HudTool).Hash
-if (Is-Stale $HudStamp $HudWanted) {
+if ($HaveArchive -and (Is-Stale $HudStamp $HudWanted)) {
     Step "drawing the HUD"
     python $HudTool $Game $HdDir *>> $Log
     if ($LASTEXITCODE -ne 0) { Fail "draw the HUD" }
@@ -287,11 +307,11 @@ $LettersHash = (Get-FileHash (Join-Path $LangDir "letters.txt")).Hash
 
 # ---- text from a font of the player's own if one is in the folder, or else from the free
 # one this project carries. Made once for each font.
-$FontDir = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\fonts"
+$FontDir = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\fonts"
 New-Item -ItemType Directory -Force $FontDir | Out-Null
 $FontFile = Get-ChildItem $FontDir -File | Where-Object { $_.Extension -match '^\.(ttf|ttc|otf)$' } | Select-Object -First 1
 if (-not $FontFile) { $FontFile = Get-Item (Join-Path $Root "fonts\MPLUSRounded1c-Medium.ttf") }
-if ($FontFile) {
+if ($HaveArchive -and $FontFile) {
     $Stamp = Join-Path $HdDir "font_made_from.txt"
     # The number changes when what the tool writes does; the letters it draws are lang\letters.txt.
     $Made = "$($FontFile.Name) 5 $LettersHash"
@@ -315,6 +335,8 @@ $PerLanguageMB = 400   # measured: about 150 MB at most for each tool
 $LangTool = Join-Path $Root "Tools\lang_images.py"
 $UiTool = Join-Path $Root "Tools\ui_vector.py"
 $Work = @()
+if (-not $HaveArchive) { Write-Host "Note: this game has no $($Archive | Split-Path -Leaf), so the pictures with words in them and the menu pieces are left as the game made them." }
+if ($HaveArchive) {
 foreach ($Language in $Languages) {
     $LangTable = Join-Path $LangDir "$($Language)_images.txt"
     $UiWords = Join-Path $LangDir "$($Language)_ui.txt"
@@ -357,6 +379,7 @@ if ($Work.Count) {
     }
     if ($Failed.Count) { Fail "draw the pictures of $($Failed -join ', ')" }
 }
+}   # only when the game carries the archive these tools read
 
 # ---- song names and lyrics in romaji, made here from this copy of the game. The game runs
 # without them, so a failure only costs the romaji, and the next build tries again.
@@ -368,13 +391,14 @@ if (Is-Stale $RomajiStamp $RomajiWanted) {
     Step "generating romaji for song names and lyrics"
     (Wait-Download $RomajiJob) *>> $Log
     $RomajiJob = $null
-    & $Py $RomajiTool $Elf $RomajiTitles (Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\lang\romaji") *>> $Log
+    & $Py $RomajiTool $Elf $RomajiTitles (Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\lang\romaji") *>> $Log
     if ($LASTEXITCODE -eq 0) { $RomajiWanted | Set-Content $RomajiStamp }
     else { Write-Host "Warning: the lyrics could not be converted to romaji. Song names may still be available. See $Log." }
 }
 
 # A download nothing waited for yet (the romaji's, when the romaji was already made) ends before this does.
 if ($RomajiJob) { (Wait-Download $RomajiJob) *>> $Log }
+}   # artwork steps: a full build draws them; -BuildOnly stops after the compile
 
 if ($BuildOnly) { "FIM" *>> $Log; Hide-UserFolder; exit 0 }
 
@@ -385,14 +409,14 @@ $env:DIVA_LANG_DIR = Join-Path $Root "lang"
 if ($Player) { $env:DIVA_NO_DEV = "1" }
 if ($SaveTextures) { $env:DIVA_SAVE_TEXTURES = "1" } else { Remove-Item Env:DIVA_SAVE_TEXTURES -ErrorAction SilentlyContinue }
 # Saves live outside build\, so that cleaning a build never loses them.
-$Data = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\data"
+$Data = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\data"
 $Exe = Join-Path $Out "diva.exe"
 if ($Second) {
     # The second copy's own Memory Stick: the main save and the options, nothing else.
-    $Data2 = Join-Path $env:LOCALAPPDATA "ProjectDivaRecomp\data2"
+    $Data2 = Join-Path $env:LOCALAPPDATA "ProjectDivaExtendRecomp\data2"
     $Saves2 = Join-Path $Data2 "ms\PSP\SAVEDATA"
     New-Item -ItemType Directory -Force $Saves2 | Out-Null
-    foreach ($Folder in "ULJM05472MAIN00", "ULJM05472RECOMP") {
+    foreach ($Folder in "NPJH50465MAIN00", "NPJH50465RECOMP") {
         $From = Join-Path $Data "ms\PSP\SAVEDATA\$Folder"
         if ((Test-Path $From) -and -not (Test-Path (Join-Path $Saves2 $Folder))) { Copy-Item -Recurse $From $Saves2 }
     }

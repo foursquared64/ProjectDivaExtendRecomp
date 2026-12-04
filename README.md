@@ -1,8 +1,8 @@
-# Project Diva Recomp
+# Project Diva Extend Recomp
 
-Static recompilation of *Hatsune Miku: Project DIVA* (PSP, ULJM05472 v1.01) to run natively on PC, built so that mods are easy to create.
+Static recompilation of *Hatsune Miku: Project DIVA extend* (PSP, NPJH50465 v1.01) to run natively on PC, built so that mods are easy to create. It is a port of [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp), which recompiled the 2008 game and is fully playable. This project aims at its 2011 sequel, which shares that project's engine, formats and structure, so most of the machinery came across unchanged.
 
-**Status:** fully playable. Everything the original game does works: every song from start to results at 60 fps with sound, Free Play, Rhythm Game Edit with its save slots and keyboard, Miku's Room, the Visual Library, modules, saves, the opening movie (through FFmpeg, which the build downloads) and Ad Hoc over the local network. It is drawn by the GPU at up to 8 times the PSP's resolution, progress is saved to `%LOCALAPPDATA%\ProjectDivaRecomp\data`, and the menus can be played in Japanese, English, German, French, Spanish or Italian. The one real limit: the frame rate cannot be raised past 60, as the game's speed follows it.
+**Status: building and running, not playable yet.** The PC build compiles from Extend's own executable, the game module loads inside it, and the host drives its clock at 60 fps — but the game never reaches its renderer, so nothing is drawn. The reason is known and written up in [docs/STATUS.md](docs/STATUS.md): PPSSPP's dump lost the module's table of firmware calls, so every system request the game makes is currently a no-op, and the table has to be recovered before the game can start its own threads. What works, what does not and the plan, with the measurements behind each claim, are there.
 
 What has changed is in the [changelog](CHANGELOG.md). To install and play, see [INSTALL.md](INSTALL.md).
 
@@ -16,9 +16,13 @@ What has changed is in the [changelog](CHANGELOG.md). To install and play, see [
 
 Check it again if you change your headphones, speakers or monitor. Bluetooth headphones in particular can add a lot. This setting is in the recommended edition, which is the default.
 
-## What this version adds
+## What the code already carries
 
-Everything below is in the recommended edition, the default. The [changelog](CHANGELOG.md) has the details and dates.
+Everything below comes from the Project DIVA project this one was ported from, where it is finished
+and working. On Extend it is in the tree but **unconfirmed**: its game-side addresses are still the
+2008 game's, and none of the hooks are wired (`$Hooks = @()` in `Tools\build.ps1`), so nothing here
+has been seen to work on Extend yet. Dates and details of the original are in [CHANGELOG.md](CHANGELOG.md);
+the current state is in [docs/STATUS.md](docs/STATUS.md).
 
 **Picture**
 - Resolution from 1x to 8x the PSP's, window, borderless or full screen, and smoothing on or off.
@@ -55,7 +59,7 @@ Everything below is in the recommended edition, the default. The [changelog](CHA
 - Discord's status shows what you are playing.
 
 **Rhythm Game Edit**
-- Edits made with your own music, put in `%LOCALAPPDATA%\ProjectDivaRecomp\data\ms\MUSIC`: MP3, and also M4A, AAC, Ogg, Opus, FLAC, WAV or WMA.
+- Edits made with your own music, put in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\ms\MUSIC`: MP3, and also M4A, AAC, Ogg, Opus, FLAC, WAV or WMA.
 - Edit data saved, loaded and deleted by slot, as on the PSP, and named with an on-screen keyboard or by typing.
 - **Export song** writes an Edit's song and its Edits to a zip, and a zip put in `Import` is brought in.
 
@@ -90,16 +94,16 @@ The expected input is the decrypted executable, which can be dumped with PPSSPP.
 
 ## Building
 
-Windows only for now. You need Python 3 and your dump, with the decrypted executable saved as `PSP_GAME\SYSDIR\ULJM05472_EBOOT.BIN`.
+Windows only for now. You need Python 3 and your dump, with the decrypted executable saved as `PSP_GAME\SYSDIR\NPJH50465_EBOOT.BIN`.
 
 ```
 git clone --recurse-submodules https://github.com/Rhalekey/ProjectDivaRecomp.git
 powershell -ExecutionPolicy Bypass -File Tools\build.ps1 -Game <folder holding PSP_GAME>
 ```
 
-The script installs a compiler once into `%LOCALAPPDATA%\ProjectDivaRecomp`, generates C from your executable, builds `build\game\diva.exe` and runs it for 60 seconds. Logs and the last frame go to `build\`. The generated code is derived from your copy of the game, so it stays in `build\` and must not be shared.
+The script installs a compiler once into `%LOCALAPPDATA%\ProjectDivaExtendRecomp`, generates C from your executable, builds `build\game\diva.exe` and runs it for 60 seconds. Logs and the last frame go to `build\`. The generated code is derived from your copy of the game, so it stays in `build\` and must not be shared.
 
-To play, double-click `Play.bat` once it is built. For development, a `dev.ini` file in `%LOCALAPPDATA%\ProjectDivaRecomp` turns on test switches, such as a life gauge that stays full, as `src\host\settings.c` explains. Without that file they are all off, and `Play.bat` ignores it.
+To play, double-click `Play.bat` once it is built. For development, a `dev.ini` file in `%LOCALAPPDATA%\ProjectDivaExtendRecomp` turns on test switches, such as a life gauge that stays full, as `src\host\settings.c` explains. Without that file they are all off, and `Play.bat` ignores it.
 
 ## Graphics
 
@@ -123,7 +127,7 @@ The same program plays two ways, set by a file in `profiles\`:
 | Language question and English | None | Asked on every start |
 | Letters and redrawn pieces | The game's own | Drawn at 4 times the size |
 
-Build and run one with `Tools\build.ps1 -Edition raw`. To change a setting for yourself, put the line in `%LOCALAPPDATA%\ProjectDivaRecomp\settings.ini`, which is read after the edition's file.
+Build and run one with `Tools\build.ps1 -Edition raw`. To change a setting for yourself, put the line in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\settings.ini`, which is read after the edition's file.
 
 The raw edition is as close to the original as this project can make it, not a proven match. Its system dialogs, such as the save slot list, still choose by themselves, as they are shown only in the recommended edition, and its frame rate has not been compared with a real PSP.
 
@@ -147,17 +151,17 @@ The build draws each language's pictures in a process of its own, as many at onc
 
 ## Fonts
 
-`fonts\` holds [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) under the SIL Open Font License (`fonts\OFL.txt`). `Tools\hd_font.py` redraws the game's letters from it at four times their size. To use another font, put its file in `%LOCALAPPDATA%\ProjectDivaRecomp\fonts`, where it takes priority. Fonts placed there stay on your computer.
+`fonts\` holds [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) under the SIL Open Font License (`fonts\OFL.txt`). `Tools\hd_font.py` redraws the game's letters from it at four times their size. To use another font, put its file in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\fonts`, where it takes priority. Fonts placed there stay on your computer.
 
 ## Larger textures
 
 `Tools\hud_vector.py` draws the song screen's HUD and note symbols from vectors, and `Tools\hd_font.py` and `Tools\lang_images.py` redraw letters and translated words from a font, all at four times the size. Every other texture is the game's own, unchanged. Set `hd_textures = 0` to play with the originals everywhere.
 
-To list what is still at the game's own resolution, build with `Tools\build.ps1 -SaveTextures`. Those textures are saved to `%LOCALAPPDATA%\ProjectDivaRecomp\data\texture_cache`, beside the saves. They are the game's pictures, so never share them.
+To list what is still at the game's own resolution, build with `Tools\build.ps1 -SaveTextures`. Those textures are saved to `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\texture_cache`, beside the saves. They are the game's pictures, so never share them.
 
 ## Mods
 
-A mod is a folder in `%LOCALAPPDATA%\ProjectDivaRecomp\mods`, and every file in it replaces the game's file of the same name. Your game files are never changed, and removing the folder undoes the mod. The `raw` edition ignores them.
+A mod is a folder in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\mods`, and every file in it replaces the game's file of the same name. Your game files are never changed, and removing the folder undoes the mod. The `raw` edition ignores them.
 
 ```
 mods\my mod\title.png                     an entry in an AFS archive
@@ -195,7 +199,7 @@ mods\modules\my look\skin.ini     optional: base = N, the module it is worn over
                                   optional: triangles = N, the most it keeps (8000 if left out)
 ```
 
-The game converts it when it starts, onto Miku's skeleton: its bones are matched to hers by name (as Mixamo, MMD in Japanese, and Blender's rigs name them), it is scaled to her height, and each part is moved and stretched onto her matching bone, so it dances her motions. A model of more triangles than the game's are made simpler, keeping outlines and the pictures' seams, and simpler still if it would not fit in the game's room for a model (about 1 MB). Each material shows its own picture, found by the path the model gives or by name anywhere in the folder (PNG, JPEG, BMP, GIF or TGA), made at most 256 by 256 in 256 colours, larger pictures given more room; materials an MMD model hides until a facial expression shows them are left out. The result is kept in `%LOCALAPPDATA%\ProjectDivaRecomp\modules_cache` and made again only when the model, its pictures or `skin.ini` change. A folder with a single model is named after the folder; with several, each is the folder's name and the model's.
+The game converts it when it starts, onto Miku's skeleton: its bones are matched to hers by name (as Mixamo, MMD in Japanese, and Blender's rigs name them), it is scaled to her height, and each part is moved and stretched onto her matching bone, so it dances her motions. A model of more triangles than the game's are made simpler, keeping outlines and the pictures' seams, and simpler still if it would not fit in the game's room for a model (about 1 MB). Each material shows its own picture, found by the path the model gives or by name anywhere in the folder (PNG, JPEG, BMP, GIF or TGA), made at most 256 by 256 in 256 colours, larger pictures given more room; materials an MMD model hides until a facial expression shows them are left out. The result is kept in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\modules_cache` and made again only when the model, its pictures or `skin.ini` change. A folder with a single model is named after the folder; with several, each is the folder's name and the model's.
 
 A folder can instead hold `body.igb` (and `head.igb`) already in the game's format, as `Tools\igb.py` reads and writes them.
 
@@ -203,7 +207,7 @@ A look is worn over one of the game's modules, its base, whose motions and every
 
 ## Rhythm Game Edit: your music, export and import
 
-**Your own music.** Put your songs in `%LOCALAPPDATA%\ProjectDivaRecomp\data\ms\MUSIC`, the Memory Stick's music folder. They show under "Memory Stick" when choosing a song for an Edit, to preview, play and save with. MP3 works, and so do M4A, AAC, Ogg, Opus, FLAC, WAV and WMA, which show in the list as MP3s of their name.
+**Your own music.** Put your songs in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\ms\MUSIC`, the Memory Stick's music folder. They show under "Memory Stick" when choosing a song for an Edit, to preview, play and save with. MP3 works, and so do M4A, AAC, Ogg, Opus, FLAC, WAV and WMA, which show in the list as MP3s of their name.
 
 **Exporting.** In Rhythm Game Edit's list to load or delete from, choose an Edit and press Triangle (E on the keyboard). A zip is written to `Documents\Project DIVA Recomp\Export` with every Edit made with that song, and the song itself if it is your own music. Only share music you have the right to share.
 
@@ -241,7 +245,7 @@ The MIT license below covers this project's code. `fonts\` is under its own lice
 
 The build downloads [SDL3](https://www.libsdl.org/), under the zlib license, from its official release and checks its hash. It reads controllers other than Xbox ones.
 
-The build also downloads [FFmpeg](https://ffmpeg.org/)'s decoders, under the LGPL 2.1 or later, in a build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) made with only LGPL parts, and checks its hash. It keeps `avcodec`, `avutil`, `swresample` and `avformat` with FFmpeg's headers and licence in `%LOCALAPPDATA%\ProjectDivaRecomp`, and copies the four DLLs beside the game, which loads them while it runs to play the opening movie and the music on the Memory Stick. They are not changed and can be replaced by any build of the same version. Without them the movie is skipped and that music stays silent.
+The build also downloads [FFmpeg](https://ffmpeg.org/)'s decoders, under the LGPL 2.1 or later, in a build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) made with only LGPL parts, and checks its hash. It keeps `avcodec`, `avutil`, `swresample` and `avformat` with FFmpeg's headers and licence in `%LOCALAPPDATA%\ProjectDivaExtendRecomp`, and copies the four DLLs beside the game, which loads them while it runs to play the opening movie and the music on the Memory Stick. They are not changed and can be replaced by any build of the same version. Without them the movie is skipped and that music stays silent.
 
 ## Legal notice and trademarks
 

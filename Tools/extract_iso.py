@@ -14,8 +14,8 @@ FIRST_DESCRIPTOR = 16
 CHUNK = 1 << 20
 FLAG_DIRECTORY = 2
 
-# The encrypted executable on the v1.01 disc.
-EXPECTED_DISC_EBOOT = '5239282078'
+# The executable on the disc; pin its SHA-1 prefix once the version is fixed.
+EXPECTED_DISC_EBOOT = '31579e68bb035e009d12e3523b89e63568c68251'   # extend NPJH50465 (v1.01, PSN dump)
 
 
 def entries(iso, sector, size):
@@ -80,9 +80,9 @@ def main():
     eboot = os.path.join(sys.argv[2], 'PSP_GAME', 'SYSDIR', 'EBOOT.BIN')
     with open(eboot, 'rb') as f:
         digest = hashlib.sha1(f.read()).hexdigest()
-    if not digest.startswith(EXPECTED_DISC_EBOOT):
-        raise SystemExit('This ISO is not the original ULJM05472 v1.01 (SHA-1 of its EBOOT: %s).' % digest)
-    print('%d files copied. The ISO is ULJM05472 v1.01.' % count)
+    if EXPECTED_DISC_EBOOT and not digest.startswith(EXPECTED_DISC_EBOOT):
+        raise SystemExit('This ISO is not the pinned extend NPJH50465 v1.01 (SHA-1 of its EBOOT: %s).' % digest)
+    print('%d files copied. SHA-1 of the disc EBOOT: %s%s' % (count, digest, '' if EXPECTED_DISC_EBOOT else ' (nothing pinned yet)'))
 
 
 if __name__ == '__main__':

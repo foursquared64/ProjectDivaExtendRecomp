@@ -11,7 +11,8 @@
  * changing into it; on Rin's and Len's songs, theirs. The option "Rin & Len songs" can have those
  * sung in the module worn too.
  *
- * Addresses are for ULJM05472 v1.01, which Tools\build.ps1 checks.
+ * Addresses are still ULJM05472 v1.01's, not NPJH50465's: they have not been relocated yet, so this
+ * code does not engage on Extend. Tools\build.ps1 checks the executable's hash, not these offsets.
  */
 #include "song_sort.h"
 #include "timing.h"
@@ -80,7 +81,7 @@ static int g_played_read;
 
 static void played_path(char *out, size_t cap, int make) {
     const char *data = language_data_dir();
-    static const char *const PARTS[] = {"\\ms", "\\ms\\PSP", "\\ms\\PSP\\SAVEDATA", "\\ms\\PSP\\SAVEDATA\\ULJM05472RECOMP"};
+    static const char *const PARTS[] = {"\\ms", "\\ms\\PSP", "\\ms\\PSP\\SAVEDATA", "\\ms\\PSP\\SAVEDATA\\NPJH50465RECOMP"};
     for (int i = 0; make && i < 4; i++) {
         snprintf(out, cap, "%s%s", data, PARTS[i]);
         _mkdir(out);
