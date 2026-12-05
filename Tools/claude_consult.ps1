@@ -31,7 +31,7 @@ param(
     [string]$Repo = 'C:\ProjectDiva\ProjectDivaExtendRecomp',
     [string]$Model = 'claude-sonnet-5-5',
     [int]$MaxTurns = 6,
-    [int]$MaxTokens = 2500
+    [int]$MaxTokens = 8000
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,7 +73,10 @@ function Send-Claude([string]$SystemText, $History) {
     }
     $obj = $raw | ConvertFrom-Json
     if ($obj.type -eq 'error') { throw "Anthropic error: $($obj.error.type) - $($obj.error.message)" }
-    $text = ($obj.content | Where-Object { $_.type -eq 'text' } | ForEach-Object { $_.text }) -join "`n"
+    $text = (($obj.content | Where-Object { $_.type -eq 'thinking' } |
+              ForEach-Object { '[thinking] ' + $_.thinking }) +
+             ($obj.content | Where-Object { $_.type -eq 'text' } |
+              ForEach-Object { $_.text })) -join "`n"
     return [pscustomobject]@{
         text       = $text
         in         = [int]$obj.usage.input_tokens
