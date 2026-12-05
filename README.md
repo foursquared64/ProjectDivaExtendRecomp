@@ -2,7 +2,7 @@
 
 Static recompilation of *Hatsune Miku: Project DIVA extend* (PSP, NPJH50465 v1.01) to run natively on PC, built so that mods are easy to create. It is a port of [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp), which recompiled the 2008 game and is fully playable. This project aims at its 2011 sequel, which shares that project's engine, formats and structure, so most of the machinery came across unchanged.
 
-**Status: building and running, not playable yet.** The PC build compiles from Extend's own executable, the game module loads inside it, and the host drives its clock at 60 fps — but the game never reaches its renderer, so nothing is drawn. The reason is known and written up in [docs/STATUS.md](docs/STATUS.md): PPSSPP's dump lost the module's table of firmware calls, so every system request the game makes is currently a no-op, and the table has to be recovered before the game can start its own threads. What works, what does not and the plan, with the measurements behind each claim, are there.
+**Status: boots and draws, playability untested.** The PC build compiles from Extend's own executable, the game boots inside it, reaches its renderer and draws — a 30-second run produced 6,845 frames and 95,276 vertices with zero bad memory accesses, and the captured final frame shows real picture. Nobody has yet watched it run, pressed a button or heard audio, so it is not called playable. What works, what does not and the plan, with the measurements behind each claim, are in [docs/STATUS.md](docs/STATUS.md).
 
 What has changed is in the [changelog](CHANGELOG.md). To install and play, see [INSTALL.md](INSTALL.md).
 

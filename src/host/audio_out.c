@@ -176,7 +176,7 @@ void audio_out_start(void) {
     if (!g_queue) return;
     InitializeCriticalSection(&g_lock);
     HANDLE ready = CreateEventA(NULL, FALSE, FALSE, NULL);
-    _beginthreadex(NULL, 0, audio_thread, ready, 0, NULL);
+    _beginthreadex(NULL, 0x01000000, audio_thread, ready, 0, NULL);
 }
 
 uint64_t audio_out_underruns(void) { return (uint64_t)g_underruns; }

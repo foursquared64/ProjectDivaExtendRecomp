@@ -175,6 +175,138 @@ static void on_dispatch_miss(uint32_t addr) {
     _Exit(3);
 }
 
+/* The first thing Windows looks at when anything faults: a vectored handler is
+ * consulted before the game's own handler, before the unhandled filter and
+ * before error reporting, so it speaks even when the game has taken the filter
+ * away from us -- which is what happened last time: the process died of an
+ * access violation inside the C runtime and none of the lines below reached
+ * the log. Four of them name who faulted, what it tried to touch, on which
+ * thread, and how far the game got. An access the runtime handles itself
+ * arrives here too, so anything past the fourth is counted and not printed. */
+static volatile LONG g_first_chance;
+
+/* Windows can name the code at an address. Doing that turns the stack dump in
+ * the fault report into a list of the calls that were still open when the
+ * stack ran out, which is the difference between guessing and knowing. */
+#include <dbghelp.h>
+
+static struct {
+    IMAGEHLP_SYMBOL64 symbol;
+    char name[1024];
+} symbol_record;
+
+static int symbols_ready;
+
+/* The source file and line a return address came back from, as text. */
+static const char *line_at(const void *address) {
+    static char line_text[512];
+    IMAGEHLP_LINE64 line;
+    line.SizeOfStruct = sizeof(IMAGEHLP_LINE64);
+    unsigned long displacement = 0;
+    line_text[0] = '\0';
+    if (SymGetLineFromAddr64(GetCurrentProcess(),
+                             (ULONG64)(uintptr_t)address, &displacement,
+                             &line) && line.FileName) {
+        snprintf(line_text, sizeof line_text, "%s:%lu", line.FileName,
+                 (unsigned long)line.LineNumber);
+    }
+    return line_text[0] != '\0' ? line_text : NULL;
+}
+
+static const char *symbol_at(const void *address) {
+    symbol_record.symbol.SizeOfStruct = sizeof(IMAGEHLP_SYMBOL64);
+    symbol_record.symbol.MaxNameLength = sizeof symbol_record.name;
+    ULONG64 displacement = 0;
+    if (SymGetSymFromAddr64(GetCurrentProcess(),
+                            (ULONG64)(uintptr_t)address, &displacement,
+                            &symbol_record.symbol) &&
+        symbol_record.symbol.Name[0] != '\0') {
+        return symbol_record.symbol.Name;
+    }
+    return NULL;
+}
+
+static LONG WINAPI on_crash_first(EXCEPTION_POINTERS *e) {
+    const LONG seen = InterlockedIncrement(&g_first_chance);
+    if (seen <= 4) {
+        const EXCEPTION_RECORD *r = e->ExceptionRecord;
+        fprintf(stderr, "\nfirst chance host exception 0x%08lX at %p on thread %u%s\n",
+                r->ExceptionCode, r->ExceptionAddress, GetCurrentThreadId(),
+                seen == 4 ? ", further ones counted and not printed" : "");
+        fprintf(stderr, "  it tried to %s address 0x%016llX\n",
+                ((r->ExceptionInformation[0] >> 63) & 1) ? "write" : "read",
+                r->ExceptionInformation[1]);
+        fprintf(stderr, "  frames %llu  ge commands %llu  bad memory accesses %llu  "
+                "dispatch misses %llu  last function entered 0x%08X\n",
+                (unsigned long long)psp_display_vblanks(), (unsigned long long)psp_ge_command_count(),
+                (unsigned long long)psp_mem_bad_access, (unsigned long long)psp_dispatch_misses(),
+                psp_trace_last());
+        /* Where in this program the fault sits and what the stack of the thread
+         * that faulted holds. An overflow shows the same handful of addresses
+         * repeating all the way down past the end of the stack; a wild jump
+         * shows a stop that is not part of the program at all. The numbers
+         * marked "the program plus" can be looked up in the linker's map. */
+        const BYTE *image = (const BYTE *)GetModuleHandleA(NULL);
+        /* VirtualQuery only reports one region, which is far smaller than the
+         * whole program, so the size of the image comes from its own header. */
+        const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)image;
+        const IMAGE_NT_HEADERS *nt =
+            (const IMAGE_NT_HEADERS *)(image + dos->e_lfanew);
+        const size_t image_size = (size_t)nt->OptionalHeader.SizeOfImage;
+        const BYTE *const where = (const BYTE *)r->ExceptionAddress;
+        fprintf(stderr, "  this program is %llu bytes at %p, so the faulting code is the program plus 0x%llX\n",
+                (unsigned long long)image_size, (const void *)image,
+                (unsigned long long)(where - image));
+        const BYTE *const stop_at = (const BYTE *)e->ContextRecord->Rsp;
+        MEMORY_BASIC_INFORMATION page;
+        fprintf(stderr, "  its stack pointer stopped at %p\n", (const void *)stop_at);
+        if (VirtualQuery((LPCVOID)stop_at, &page, sizeof page)) {
+            fprintf(stderr, "  that address sits in a %s region %p..%p that is %s\n",
+                    page.State == MEM_COMMIT ? "committed"
+                        : (page.State == MEM_RESERVE ? "reserved but unused" : "free"),
+                    (const void *)page.BaseAddress,
+                    (const void *)((BYTE *)page.BaseAddress + page.RegionSize),
+                    (page.Protect & PAGE_GUARD) ? "guarded, so reading it fails" : "readable");
+        }
+        /* The page the stack pointer landed on is the guarded one, so the words
+         * worth reading begin one page above it. Walking upwards from there
+         * recovers the calls that were still on the stack when it ran out. */
+        const BYTE *sp = (const BYTE *)(((uintptr_t)stop_at + 0x1000) & ~(uintptr_t)0xFFF);
+        const BYTE *const scan_stop = stop_at + 8 * 200000;   /* 1.6 MiB of stack */
+        int shown = 0;
+        int scanned = 0;
+        for (; sp < scan_stop; sp += 8, scanned++) {
+            if (((uintptr_t)sp & 0xFFF) == 0 &&
+                (!VirtualQuery((LPCVOID)sp, &page, sizeof page) ||
+                 page.State != MEM_COMMIT || (page.Protect & PAGE_GUARD))) {
+                break;
+            }
+            const BYTE *value = *(const BYTE *const *)sp;
+            if (value >= image && value < image + image_size) {
+                const char *name = symbols_ready ? symbol_at(value) : NULL;
+                const char *source = symbols_ready ? line_at(value) : NULL;
+                if (name || source) {
+                    fprintf(stderr,
+                            "    %llu bytes above where it stopped holds %s at %s\n",
+                            (unsigned long long)(sp - stop_at),
+                            name ? name : "(unnamed)",
+                            source ? source : "an unknown place in the source");
+                } else {
+                    fprintf(stderr,
+                            "    %llu bytes above where it stopped holds the program plus 0x%llX\n",
+                            (unsigned long long)(sp - stop_at),
+                            (unsigned long long)(value - image));
+                }
+                shown++;
+            }
+        }
+        fprintf(stderr, "  %d words read, %d of them point into this program\n",
+                scanned, shown);
+        fflush(stderr);
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 static LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
     char why[128];
     snprintf(why, sizeof why, "host exception 0x%08lX at %p",
@@ -264,6 +396,24 @@ int main(int argc, char **argv) {
     setvbuf(stderr, NULL, _IONBF, 0);
     settings_load_dev(g_data_dir);
     settings_load(g_data_dir);
+    /* Both: the vectored handler speaks first even if the game takes the
+     * filter away, and the filter still owns the full report when it survives. */
+    /* Read the debug information that sits next to this program so the fault
+     * report can name the code it finds on the stack. */
+    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_LOAD_LINES);
+    symbols_ready = SymInitialize(GetCurrentProcess(), NULL, TRUE) != 0;
+    int win32_error = (int)GetLastError();
+    /* Whether this works decides if the fault report names functions or only
+     * gives offsets, so say which it is going to do. */
+    fprintf(stderr, "symbol reader for %s: %s (windows error %d)\n", argv[0],
+            symbols_ready ? "ready" : "unavailable", win32_error);
+    if (symbols_ready) {
+        const char *self = symbol_at((const void *)main);
+        const char *source = line_at((const void *)main);
+        fprintf(stderr, "  a known function names as %s and its source as %s\n",
+                self ? self : "nothing", source ? source : "nothing");
+    }
+    AddVectoredExceptionHandler(1, on_crash_first);
     SetUnhandledExceptionFilter(on_crash);
 
     char ms[1100];
@@ -417,7 +567,7 @@ int main(int argc, char **argv) {
     }
     psp_audio_set_sink(audio_out_submit);
     psp_audio_set_lead(AUDIO_LEAD_US);
-    _beginthreadex(NULL, 0, watchdog, NULL, 0, NULL);
+    _beginthreadex(NULL, 0x01000000, watchdog, NULL, 0, NULL);
 
     watch_start();
     lifesearch_start();

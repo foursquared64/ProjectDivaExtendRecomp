@@ -127,7 +127,7 @@ static void taken(const uint8_t *bgra, int w, int h) {
     j->w = w;
     j->h = h;
     GetLocalTime(&j->when);
-    HANDLE thread = (HANDLE)_beginthreadex(NULL, 0, save_thread, j, 0, NULL);
+    HANDLE thread = (HANDLE)_beginthreadex(NULL, 0x01000000, save_thread, j, 0, NULL);
     if (thread) {
         CloseHandle(thread);
     } else {

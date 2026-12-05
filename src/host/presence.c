@@ -184,7 +184,7 @@ void presence_start(const char *client_id) {
     g_started = 1;
     g_since = g_session_start = now_seconds();
     snprintf(g_details, FIELD, TITLE_SCREEN);
-    HANDLE thread = (HANDLE)_beginthreadex(NULL, 0, pipe_thread, NULL, 0, NULL);
+    HANDLE thread = (HANDLE)_beginthreadex(NULL, 0x01000000, pipe_thread, NULL, 0, NULL);
     if (thread) CloseHandle(thread);
 }
 

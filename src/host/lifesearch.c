@@ -116,6 +116,6 @@ static unsigned __stdcall run(void *arg) {
 void lifesearch_start(void) {
     const char *value = getenv("DIVA_LIFE_SEARCH");
     if (!value || value[0] != '1') return;
-    _beginthreadex(NULL, 0, run, NULL, 0, NULL);
+    _beginthreadex(NULL, 0x01000000, run, NULL, 0, NULL);
     fprintf(stderr, "lifesearch: F9 starts, F10 stops\n");
 }
