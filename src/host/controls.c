@@ -590,7 +590,7 @@ static const struct {
     {12, L"D-pad down"}, {13, L"D-pad left"}, {14, L"D-pad right"}, {15, L"Extra"}, {PSP_PAD_LT, L"LT"}, {PSP_PAD_RT, L"RT"},
 };
 
-static void key_name(int vk, wchar_t *out, int size) {
+void controls_key_name(int vk, wchar_t *out, int size) {
     if (!vk) {
         wcscpy(out, L"-");
         return;
@@ -607,14 +607,19 @@ static void key_name(int vk, wchar_t *out, int size) {
     if (!GetKeyNameTextW(scan, out, size)) swprintf(out, (size_t)size, L"Key %d", vk);
 }
 
-static void pad_name(uint32_t mask, wchar_t *out, size_t size) {
+void controls_pad_name(uint32_t mask, wchar_t *out, size_t size) {
     size_t used = 0;
     out[0] = 0;
     for (size_t i = 0; i < sizeof PAD_NAMES / sizeof PAD_NAMES[0]; i++) {
         if (!(mask >> PAD_NAMES[i].id & 1)) continue;
-        used += (size_t)swprintf(out + used, size - used, used ? L" + %ls" : L"%ls", PAD_NAMES[i].name);
+        const int written = swprintf(out + used, size - used, used ? L" + %ls" : L"%ls", PAD_NAMES[i].name);
+        if (written < 0) { out[size - 1] = 0; return; }
+        used += (size_t)written;
     }
-    if (!used) wcscpy(out, L"-");
+    if (!used) {
+        if (mask) swprintf(out, size, L"Button %u", (unsigned)__builtin_ctz(mask) + 1);
+        else wcscpy(out, L"-");
+    }
 }
 
 /* The PSP's buttons, then the quick restart, which has a key of its own and L and R together on a
@@ -679,13 +684,13 @@ static void draw_buttons(int row, int column, int waiting, int ui) {
             wchar_t name[64];
             if (i == ROW_RESTART) {
                 /* Its key, and its controller buttons, L and R together until others are chosen. */
-                if (c == COLUMN_KEY) key_name(g_options.restart_key, name, 64);
-                else if (c == COLUMN_PAD && g_options.restart_pad) pad_name((uint32_t)g_options.restart_pad, name, 64);
+                if (c == COLUMN_KEY) controls_key_name(g_options.restart_key, name, 64);
+                else if (c == COLUMN_PAD && g_options.restart_pad) controls_pad_name((uint32_t)g_options.restart_pad, name, 64);
                 else wcscpy(name, c == COLUMN_PAD ? L"L + R" : L"-");
             } else if (c == COLUMN_PAD) {
-                pad_name(psp_window_get_pad(i), name, 64);
+                controls_pad_name(psp_window_get_pad(i), name, 64);
             } else {
-                key_name(c == COLUMN_KEY ? psp_window_get_key(i) : psp_window_get_key2(i), name, 64);
+                controls_key_name(c == COLUMN_KEY ? psp_window_get_key(i) : psp_window_get_key2(i), name, 64);
             }
             uint32_t ink = KIT_SOFT;
             if (on && c == column && waiting) {

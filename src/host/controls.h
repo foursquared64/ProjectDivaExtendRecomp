@@ -2,6 +2,10 @@
 #define DIVA_CONTROLS_H
 
 #include <stdint.h>
+#include <stddef.h>
+
+void controls_key_name(int vk, wchar_t *out, int size);
+void controls_pad_name(uint32_t mask, wchar_t *out, size_t size);
 
 /* Puts the player's buttons in place. `disc` is the folder holding PSP_GAME, for the screens. */
 void controls_start(const char *disc);

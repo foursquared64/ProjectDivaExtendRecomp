@@ -36,6 +36,35 @@
 #define PREROLL       1024     /* hold a queue back until it has this much */
 #define BUFFERS       4
 #define BUFFER_FRAMES 512
+#define DELAY_FRAMES  (RATE * AUDIO_OUT_MAX_DELAY_MS / 1000 + 1)
+
+static volatile LONG g_delay_ms;
+
+void audio_out_set_delay_ms(unsigned ms) {
+    if (ms > AUDIO_OUT_MAX_DELAY_MS) ms = AUDIO_OUT_MAX_DELAY_MS;
+    InterlockedExchange(&g_delay_ms, (LONG)ms);
+}
+
+/* Keep the most recent mixed PCM so changing the offset leaves the input queues alone.
+ * Crossfade the two taps over one output buffer when the offset changes. */
+static void delay_output(int16_t *pcm, unsigned frames) {
+    static int16_t history[DELAY_FRAMES][2];
+    static unsigned cursor, previous;
+    const unsigned delay = (unsigned)InterlockedCompareExchange(&g_delay_ms, 0, 0) * RATE / 1000;
+    for (unsigned i = 0; i < frames; i++) {
+        history[cursor][0] = pcm[i * 2];
+        history[cursor][1] = pcm[i * 2 + 1];
+        const unsigned target = (cursor + DELAY_FRAMES - delay) % DELAY_FRAMES;
+        const unsigned old = (cursor + DELAY_FRAMES - previous) % DELAY_FRAMES;
+        for (unsigned ch = 0; ch < 2; ch++) {
+            const int remaining = previous == delay ? 0 : (int)(frames - 1 - i);
+            pcm[i * 2 + ch] = (int16_t)((history[old][ch] * remaining +
+                history[target][ch] * ((int)frames - remaining)) / (int)frames);
+        }
+        cursor = (cursor + 1) % DELAY_FRAMES;
+    }
+    previous = delay;
+}
 
 typedef struct {
     int16_t pcm[QUEUE_FRAMES * 2];
@@ -50,6 +79,8 @@ static volatile LONGLONG g_underruns;
 static volatile LONGLONG g_trims;
 static volatile LONGLONG g_queued_sum, g_queued_count, g_card_sum, g_card_count;
 static volatile LONG g_queued_now;
+static volatile LONG g_input_peak;
+static volatile LONG g_peak;
 static volatile ULONGLONG g_song_seen_ms;   /* when the game last said a song was on */
 #define SONG_GONE_MS 500
 
@@ -61,16 +92,20 @@ static void queue_drop(queue_t *q, uint32_t frames) {
 void audio_out_submit(int slot, const int16_t *samples, uint32_t frames, int stereo, uint32_t vl, uint32_t vr) {
     if (!g_queue || slot < 0 || slot >= SLOTS) return;
     queue_t *q = &g_queue[slot];
+    LONG peak = 0;
     EnterCriticalSection(&g_lock);
     for (uint32_t i = 0; i < frames; i++) {
         const int32_t l = stereo ? samples[i * 2] : samples[i];
         const int32_t r = stereo ? samples[i * 2 + 1] : samples[i];
+        if (abs(l) > peak) peak = abs(l);
+        if (abs(r) > peak) peak = abs(r);
         if (q->count == QUEUE_FRAMES) queue_drop(q, 1);
         const uint32_t at = (q->head + q->count) % QUEUE_FRAMES;
         q->pcm[at * 2] = (int16_t)((l * (int32_t)vl) >> 15);
         q->pcm[at * 2 + 1] = (int16_t)((r * (int32_t)vr) >> 15);
         q->count++;
     }
+    if (peak > g_input_peak) InterlockedExchange(&g_input_peak, peak);
     LeaveCriticalSection(&g_lock);
 }
 
@@ -120,10 +155,14 @@ static void mix(int16_t *out, uint32_t frames) {
         g_queued_count++;
     }
     InterlockedExchange(&g_queued_now, (LONG)longest);
+    LONG peak = 0;
     for (uint32_t i = 0; i < frames * 2; i++) {
         const int32_t v = sum[i];
         out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+        const LONG magnitude = abs(out[i]);
+        if (magnitude > peak) peak = magnitude;
     }
+    if (peak > g_peak) InterlockedExchange(&g_peak, peak);
 }
 
 static unsigned __stdcall audio_thread(void *arg) {
@@ -157,8 +196,18 @@ static unsigned __stdcall audio_thread(void *arg) {
         for (int i = 0; i < BUFFERS; i++) {
             if (!(hdr[i].dwFlags & WHDR_DONE)) continue;
             mix(pcm[i], BUFFER_FRAMES);
+            delay_output(pcm[i], BUFFER_FRAMES);
             hdr[i].dwFlags &= ~(DWORD)WHDR_DONE;
-            waveOutWrite(dev, &hdr[i], sizeof hdr[i]);
+            const MMRESULT result = waveOutWrite(dev, &hdr[i], sizeof hdr[i]);
+            if (result != MMSYSERR_NOERROR) {
+                fprintf(stderr, "audio: waveOutWrite failed (%u)\n", (unsigned)result);
+                waveOutReset(dev);
+                for (int j = 0; j < BUFFERS; j++)
+                    waveOutUnprepareHeader(dev, &hdr[j], sizeof hdr[j]);
+                waveOutClose(dev);
+                CloseHandle(ready);
+                return 0;
+            }
             written += BUFFER_FRAMES;
         }
         MMTIME played;
@@ -180,6 +229,10 @@ void audio_out_start(void) {
 }
 
 uint64_t audio_out_underruns(void) { return (uint64_t)g_underruns; }
+void audio_out_peaks(unsigned *input, unsigned *mixed) {
+    *input = (unsigned)InterlockedCompareExchange(&g_input_peak, 0, 0);
+    *mixed = (unsigned)InterlockedCompareExchange(&g_peak, 0, 0);
+}
 double audio_out_queued_now(void) { return (double)g_queued_now * 1000.0 / RATE; }
 void audio_out_song_frame(void) { g_song_seen_ms = GetTickCount64(); }
 uint64_t audio_out_trims(void) { return (uint64_t)g_trims; }

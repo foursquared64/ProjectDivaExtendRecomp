@@ -1,28 +1,20 @@
 # Project Diva Extend Recomp
 
-Static recompilation of *Hatsune Miku: Project DIVA extend* (PSP, NPJH50465 v1.01) to run natively on PC, built so that mods are easy to create. It is a port of [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp), which recompiled the 2008 game and is fully playable. This project aims at its 2011 sequel, which shares that project's engine, formats and structure, so most of the machinery came across unchanged.
+Static recompilation of *Hatsune Miku: Project DIVA extend* (PSP, NPJH50465 v1.01) to run natively on PC, built so that mods are easy to create. It builds on [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp), the port of the original PSP game.
 
-**Status: boots and draws, playability untested.** The PC build compiles from Extend's own executable, the game boots inside it, reaches its renderer and draws — a 30-second run produced 6,845 frames and 95,276 vertices with zero bad memory accesses, and the captured final frame shows real picture. Nobody has yet watched it run, pressed a button or heard audio, so it is not called playable. What works, what does not and the plan, with the measurements behind each claim, are in [docs/STATUS.md](docs/STATUS.md).
+**Status: early gameplay verified.** Tests passed the New Game transition, created a save, and reached an active Free Play chart with working note judgments and audio samples at the Windows mixer. Full song clears and results still need verification. Bring your own extracted copy of Extend. See [verification notes](docs/STATUS.md).
 
 What has changed is in the [changelog](CHANGELOG.md). To install and play, see [INSTALL.md](INSTALL.md).
 
-## Before you play: set Note timing
+## Recomp Settings
 
-**This is strongly recommended.** Sound and picture take a moment to reach you on a PC, and that moment differs from one computer, monitor and pair of headphones to another. Until it is set, your presses can count as late even when they feel right, which makes Cools and long combos harder than they should be.
-
-1. Play one song all the way through, following the sound.
-2. In the main menu, open **Options** and go to **Note timing**. Its description says how late or early your presses were in the last song.
-3. Press left or right until it says **on time**, then play again.
-
-Check it again if you change your headphones, speakers or monitor. Bluetooth headphones in particular can add a lot. This setting is in the recommended edition, which is the default.
+Press **F7** in the game window to remap keyboard and controller buttons, adjust audio and visual sync, or show the English menu guide. The sync slider adjusts display or audio output delay. See [settings instructions](docs/STATUS.md).
 
 ## What the code already carries
 
-Everything below comes from the Project DIVA project this one was ported from, where it is finished
-and working. On Extend it is in the tree but **unconfirmed**: its game-side addresses are still the
-2008 game's, and none of the hooks are wired (`$Hooks = @()` in `Tools\build.ps1`), so nothing here
-has been seen to work on Extend yet. Dates and details of the original are in [CHANGELOG.md](CHANGELOG.md);
-the current state is in [docs/STATUS.md](docs/STATUS.md).
+The features below describe the original Project DIVA port. The game-side hooks for those features
+still need to be mapped and verified for Extend. See the [original changelog](CHANGELOG.md) and
+[Extend status](docs/STATUS.md).
 
 **Picture**
 - Resolution from 1x to 8x the PSP's, window, borderless or full screen, and smoothing on or off.
@@ -137,7 +129,7 @@ The game can be played in Japanese, English, German, French, Spanish and Italian
 
 The German, French, Spanish and Italian translations were written without native speakers and have not been reviewed by any yet, so expect some awkward or wrong wording. Corrections are welcome in `lang/<code>.txt`, `lang/<code>_images.txt` and `lang/<code>_ui.txt`.
 
-The recommended edition adds rows to the game's own Options window: language, song names and lyrics in romaji (each on its own), whether to ask the language at each start, the confirm button, the button icons (PlayStation, or A and B as on Xbox or Nintendo controllers, where A and B are swapped), and the keyboard and controller buttons, with a second key if wanted. It also adds a background dim for songs, from off to 100%, and [Note timing](#before-you-play-set-note-timing), from -100 to +300 ms. The song names come from `lang\romaji_titles.txt`. The lyrics are never in this repository: `Tools\romaji.py` makes them during the build from your copy of the game, using a dictionary, so a line can come out misread. The language changes at once. These are kept in the same file, and the row that asks wins over `language_prompt`. Put `extras = 0` in `settings.ini` to leave the window as the game has it.
+The recommended edition adds rows to the game's own Options window: language, song names and lyrics in romaji (each on its own), whether to ask the language at each start, the confirm button, the button icons (PlayStation, or A and B as on Xbox or Nintendo controllers, where A and B are swapped), and the keyboard and controller buttons, with a second key if wanted. It also adds a background dim for songs, from off to 100%, and **Note timing**, from -100 to +300 ms. The song names come from `lang\romaji_titles.txt`. The lyrics are never in this repository: `Tools\romaji.py` makes them during the build from your copy of the game, using a dictionary, so a line can come out misread. The language changes at once. These are kept in the same file, and the row that asks wins over `language_prompt`. Put `extras = 0` in `settings.ini` to leave the window as the game has it.
 
 In the Free Play song list, Select sorts the songs (the game's order, by name, by best score, by BPM, or last played first) and L and R change the module worn, between those obtained; on Rin's and Len's songs, between their own and their swimwear. On the modules' screen, Select sorts them (the game's order, by name, obtained first, or last played in first). When each song and module was last played is kept in `PLAYED.INI`, beside the options. The Options row **Rin & Len songs** set to Module has their songs sung in the module worn, as all the others are. In a song, L and R together play it again from the start (the key and buttons for this can be changed in Controls).
 

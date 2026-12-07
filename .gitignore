@@ -56,4 +56,6 @@ texture_cache*/
 *.png
 /textures_hd/
 /data/
+/ms/
+recomp-host.ini
 lang_missing_*.txt

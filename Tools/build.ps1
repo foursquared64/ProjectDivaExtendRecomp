@@ -199,12 +199,9 @@ if ($LASTEXITCODE -ne 0) { Fail "compile the recompiler" }
 Step "generating C from the game"
 New-Item -ItemType Directory -Force $Gen | Out-Null
 $Recomp = Join-Path $Out "third_party\psprecomp\tools\allegrexrecomp\allegrexrecomp.exe"
-# TODO (next task): these addresses belonged to Project DIVA 1. None have been found again in this
-# game's code yet, so the list is empty: the generated code calls no host hook and the game boots as
-# itself (raw edition). The hook functions in hooks.c, controls.c, timing.c, song_sort.c,
-# module_sort.c and practice.c will each get a new address once Claude relocates them against this
-# EBOOT and confirms them at run time in PPSSPP.
-$Hooks = @()
+# NPJH50465 v1.01: result check for the audio wait when leaving the title menu.
+# The other host hooks still use the original Project DIVA addresses.
+$Hooks = @("0x0015180C")
 $GenStamp = Join-Path $Out "generated_from.txt"
 $GenWanted = "$ExpectedElf $((Get-FileHash $Recomp).Hash) $($Hooks -join ' ')"
 if ((Is-Stale $GenStamp $GenWanted) -or -not (Test-Path (Join-Path $Gen "diva_register.c"))) {

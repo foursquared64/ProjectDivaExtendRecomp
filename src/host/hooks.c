@@ -16,7 +16,10 @@
 #include <psprecomp/mem.h>
 
 #include <stdlib.h>
+#include <stdio.h>
+#include <windows.h>
 
+#define TITLE_AUDIO_WAIT 0x0015180Cu
 #define MOVIE_START 0x08AD49B4u
 /* What changes life is told to start from the top each time, and no change empties it. Life is a
  * field of the song's object, past the first 64 KB. */
@@ -32,6 +35,26 @@
 enum { REG_A0 = 4, REG_A1 = 5, REG_A2 = 6 };
 
 static uint32_t g_empty_player;
+
+/* The title fades out, then waits for the guest audio layer to acknowledge its
+ * stop request. Some runs leave the title stream pending indefinitely. Let the
+ * transition proceed after a continuous three-second wait at this call site. */
+static void on_title_audio_wait(void) {
+    static ULONGLONG began, last_poll;
+    if (psp_cpu.r[PSP_REG_V0]) {
+        began = last_poll = 0;
+        return;
+    }
+
+    const ULONGLONG now = GetTickCount64();
+    if (!began || now - last_poll > 250) began = now;
+    last_poll = now;
+    if (now - began < 3000) return;
+
+    fprintf(stderr, "title: audio stop timed out; continuing the transition\n");
+    psp_cpu.r[PSP_REG_V0] = 1;
+    began = last_poll = 0;
+}
 
 void hooks_start(void) {
     /* A movie player that has nothing loaded: its first word says so. */
@@ -54,7 +77,9 @@ static void on_life_change(void) {
 }
 
 void psp_game_hook(uint32_t addr) {
-    if (addr == SONG_PANEL) {
+    if (addr == TITLE_AUDIO_WAIT) {
+        on_title_audio_wait();
+    } else if (addr == SONG_PANEL) {
         const uint32_t game = psp_read32(psp_cpu.r[REG_A0] + PANEL_GAME);
         presence_chosen(game ? psp_read32(game + GAME_SCORES) : 0, (int)psp_cpu.r[REG_A1], (int)psp_cpu.r[REG_A2]);
     } else if (addr == LIFE_CHANGE) on_life_change();

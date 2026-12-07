@@ -30,6 +30,7 @@
 /* Project DIVA Recomp's application on Discord. */
 #define DISCORD_APPLICATION_ID "1568866146696958012"
 #include "options.h"
+#include "host_settings.h"
 #include "settings.h"
 #include "translation.h"
 #include "lifesearch.h"
@@ -98,6 +99,9 @@ static void report(const char *why) {
     double queued, at_card;
     audio_out_waits(&queued, &at_card);
     fprintf(stderr, "sound waits %.0f ms in its queue and %.0f ms at the card, on average\n", queued, at_card);
+    unsigned input_peak, mixed_peak;
+    audio_out_peaks(&input_peak, &mixed_peak);
+    fprintf(stderr, "audio peaks (out of 32768): guest PCM %u, host mix %u\n", input_peak, mixed_peak);
     fprintf(stderr, "framebuffer 0x%08X  audio blocks %llu  bytes read %llu  ge callbacks %llu\n",
             psp_display_framebuffer(),
             (unsigned long long)psp_audio_blocks(),
@@ -230,7 +234,7 @@ static LONG WINAPI on_crash_first(EXCEPTION_POINTERS *e) {
     const LONG seen = InterlockedIncrement(&g_first_chance);
     if (seen <= 4) {
         const EXCEPTION_RECORD *r = e->ExceptionRecord;
-        fprintf(stderr, "\nfirst chance host exception 0x%08lX at %p on thread %u%s\n",
+        fprintf(stderr, "\nfirst chance host exception 0x%08lX at %p on thread %lu%s\n",
                 r->ExceptionCode, r->ExceptionAddress, GetCurrentThreadId(),
                 seen == 4 ? ", further ones counted and not printed" : "");
         fprintf(stderr, "  it tried to %s address 0x%016llX\n",
@@ -329,10 +333,12 @@ static void at_title(void) {
 
 static unsigned __stdcall watchdog(void *arg) {
     (void)arg;
+    host_settings_start(g_data_dir);
     const ULONGLONG start = GetTickCount64();
     ULONGLONG next_beat = start + 5000;
     for (;;) {
-        Sleep(100);
+        Sleep(20);
+        host_settings_poll();
         const ULONGLONG now = GetTickCount64();
         if (psp_window_closed()) { report("window closed"); _Exit(0); }
         if (psp_exit_requested()) { report("the game asked to exit"); _Exit(0); }
@@ -374,6 +380,13 @@ static unsigned __stdcall watchdog(void *arg) {
             last_flips = flips;
             last_busy = busy;
             last_gaps = gaps;
+            /* DIVA_CAPTURE_DIR: keep the game's own picture at every beat, for finding where a run goes wrong. */
+            const char *capture_dir = getenv("DIVA_CAPTURE_DIR");
+            if (capture_dir) {
+                char shot[MAX_PATH + 32];
+                snprintf(shot, sizeof shot, "%s/frame_%03llu.ppm", capture_dir, (unsigned long long)((now - start) / 1000));
+                psp_display_capture(shot);
+            }
             fprintf(stderr, "       frames %llu  ge %llu  read %llu  switches %llu  bad %llu\n",
                     (unsigned long long)psp_display_vblanks(),
                     (unsigned long long)psp_ge_command_count(),
