@@ -1,6 +1,6 @@
 # Project Diva Extend Recomp
 
-A clean recompilation of *Hatsune Miku: Project DIVA extend* — the 2009 PSP title, product code NPJH50465, version 1.01 — that runs natively on Windows PCs. It is built so that creating mods is easy.
+A clean recompilation of *Hatsune Miku: Project DIVA extend* — the 2009 PSP title, product code NPJH50465, version 1.01 which runs natively on Windows PCs. It is built so that creating mods (and other fun stuff) is easy.
 
 ## Credit to the original creator
 
@@ -10,7 +10,7 @@ This project descends from [Project DIVA Recomp](https://github.com/Rhalekey/Pro
 
 What has changed is recorded in the [changelog](CHANGELOG.md). Installation and play instructions are in [INSTALL.md](INSTALL.md).
 
-## Remapping and tuning
+## Recomp features (WORK IN PROGRESS)
 
 Press **F7** in the game window to remap keyboard and controller buttons, tune audio and visual sync, or bring up the English menu guide. The sync slider covers delay in the display or in the audio output. More detail is in the [settings instructions](docs/STATUS.md).
 
@@ -18,16 +18,16 @@ Press **F7** in the game window to remap keyboard and controller buttons, tune a
 
 The features below were introduced by the original Project DIVA port. Their game-side hooks for Extend still need to be mapped and verified. See the [upstream changelog](CHANGELOG.md) and the [Extend status](docs/STATUS.md).
 
-### Picture
+### Picture/Image Quality
 
-- Scale the resolution from the PSP's own 1x up to 8x, play windowed, borderless or full-screen, and toggle smoothing on or off.
-- The picture fits any window shape, 4:3 to 32:9, without stretching: more of the 3D scene is on screen, and the HUD and menus keep to the window's corners.
-- A blurred copy fills the areas a wider window shows that the game never drew, and can be switched off.
-- Songs run at 60 fps, where the PSP ran them near 30.
+- Scale the resolution from the PSP's 1x up to 8x, play windowed, borderless or full-screen, and toggle smoothing on or off.
+- The picture fits all window shapes from 4:3 to 32:9 without stretching: more of the 3D scene is on screen, and the HUD and menus keep to the window's corners.
+- A blurred copy fills the areas a wider window shows that the game never drew, and can be turned on/off.
+- Chart gameplay runs at 60 fps, where the PSP ran them around 30.
 
 ### Redrawn art
 
-- The song screen's HUD, notes and targets, and the menu pieces in every language — Japanese included — are redrawn as vectors at four times the size.
+- The song screen's HUD, notes and targets, and the menu pieces in every language including Japanese are redrawn as vectors at four times the size. (Other text upscaling in progress)
 - The title screen's logo and menu, the card shown before a song, and the results screen.
 - The song screen's hit effects, drawn from shapes and gradients.
 - Letters are spaced by their real widths, from a free font or one of your own.
@@ -35,7 +35,7 @@ The features below were introduced by the original Project DIVA port. Their game
 
 ### Playing
 
-- **Note timing** is measured per song, so presses on time count as on time. Each song also learns its own correction as you play it.
+- Note timing is measured per song, so presses on time count as on time. Each song also learns its own correction as you play it. (This is a separate function from overall sync control, see above)
 - Buttons are sampled about once a millisecond, and a press counts when it was made, not at the game's next frame.
 - **Practice** is toggled with Start in the Free Play song list: a song cannot be failed and nothing is kept from it.
 - **Mute on miss** can be turned off, so a missed note no longer silences the singing.
@@ -61,7 +61,7 @@ The features below were introduced by the original Project DIVA port. Their game
 
 - Edits built from your own music, placed in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\ms\MUSIC`: MP3, and also M4A, AAC, Ogg, Opus, FLAC, WAV or WMA.
 - Edit data is saved, loaded and deleted by slot, as on the PSP, and named with an on-screen keyboard or by typing.
-- **Export song** writes an Edit's song and its Edits to a zip, and a zip placed in `Import` is read back in.
+- Export song writes an Edit's song and its Edits to a zip, and a zip placed in `Import` is read back in.
 
 ### Ad Hoc
 
@@ -76,25 +76,25 @@ The features below were introduced by the original Project DIVA port. Their game
 
 ## Suggestions welcome
 
-I take suggestions for things to add to the game. If there is something you would like to see, [open an issue](https://github.com/foursquared64/ProjectDivaExtendRecomp/issues).
+Let me know what to add! Always looking for new features or mod compatibility. Reach me at: [open an issue](https://github.com/foursquared64/ProjectDivaExtendRecomp/issues).
 
-## Found a bug?
+## Something wrong???
 
-Please report it. [Open an issue](https://github.com/foursquared64/ProjectDivaExtendRecomp/issues) describing what you were doing and what happened, with a screenshot if it helps. If the game failed or crashed, attach `build\logs\build.txt` and `build\logs\run.txt` from the project's folder. Your home folder appears as `%USERPROFILE%` in them, so your user name does not show in those paths — though give them a look first if you prefer. Never attach the game's files.
+Report it!! [Open an issue](https://github.com/foursquared64/ProjectDivaExtendRecomp/issues) describing what you were doing and what happened, with a screenshot if it helps. If the game failed or crashed, attach `build\logs\build.txt` and `build\logs\run.txt` from the project's folder. Reporting is greatly appreciated!! Your home folder appears as `%USERPROFILE%` in them, so your user name does not show in those paths though give them a look just in case! Please do not attach the game's files. 
 
 ## A note to rights holders
 
 I have tried to keep everything from the game out of this repository. If I have accidentally violated any right or broken any law, any company connected with the game can reach me by [opening an issue](https://github.com/foursquared64/ProjectDivaExtendRecomp/issues), and I will cooperate.
 
-## You need your own copy of the game
+## You need YOUR OWN COPY OF THE GAME!!!
 
-This repository holds no game files, no assets and no code generated from the game, and it will not accept any. You must supply a legally obtained copy and dump it yourself.
+This repository holds **NO** game files, no assets and no code generated from the game, and it will not accept any. You must supply a legally obtained copy and dump it yourself.
 
 The expected input is the decrypted executable, which can be dumped with PPSSPP.
 
 ## Building
 
-Windows only for now. You need Python 3 and your dump, with the decrypted executable saved as `PSP_GAME\SYSDIR\NPJH50465_EBOOT.BIN`.
+Windows only for now. (Linux and other system support coming soon!!!) You need Python 3 and your dump, with the decrypted executable saved as `PSP_GAME\SYSDIR\NPJH50465_EBOOT.BIN`.
 
 ```
 git clone --recurse-submodules https://github.com/foursquared64/ProjectDivaExtendRecomp.git
@@ -107,11 +107,11 @@ To play, double-click `Play.bat` once the build is done. For development, a `dev
 
 ## Graphics
 
-The recommended edition adds a **Graphics** row to the main menu: display mode (window, borderless or full screen), resolution (1x to 8x), smoothing, image shape (bars, crop or extend), blur and the frame-rate counter. F11 or Alt+Enter switches between windowed and full screen.
+The recommended edition adds a new, shiny Graphics row to the main menu: display mode (window, borderless or full screen), resolution (1x to 8x), smoothing, image shape (bars, crop or extend), blur and the frame-rate counter. F11 or Alt+Enter switches between windowed and full screen, and this keybind can be changed. 
 
-**Blur** fills the parts of a wider window that the game never drew with a blurred copy of the picture beside them. In a 16:9 window nothing is wider than the game's own picture, so blur does nothing useful there and only costs time on the graphics card. **If you play in 16:9, turning Blur off is strongly recommended.** Keep it on for wider windows, such as 21:9 or 32:9.
+A note on blur: it fills the parts of a wider window that the game never drew with a blurred copy of the picture beside them. In a 16:9 window nothing is wider than the game's own picture, so blur does nothing useful there and only costs time on the graphics card, a useful piece of information if running on weaker or older systems or for porting purposes. **If you play in 16:9, turning Blur off is strongly recommended.** Keep it on for wider windows, such as 21:9 or 32:9.
 
-The frame rate cannot be chosen yet: the game's speed follows its refresh rate, so it stays at 60.
+The frame rate cannot be chosen yet: the game's speed follows its refresh rate, so it stays at 60. (Working on implementing higher refresh rates/framegen)
 
 ## Editions
 
@@ -129,7 +129,7 @@ The same program plays two ways, set by a file in `profiles\`:
 
 Build and run one with `Tools\build.ps1 -Edition raw`. To change a setting for yourself, put the line in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\settings.ini`, which is read after the edition's file.
 
-The raw edition is as close to the original as this project can make it, not a proven match. Its system dialogs, such as the save-slot list, still choose by themselves, as they are shown only in the recommended edition, and its frame rate has not been compared with a real PSP.
+The raw edition is as close to the original as this project can make it, NOT an exact match. Its system dialogs, such as the save-slot list, still choose by themselves, as they are shown only in the recommended edition, and its frame rate has not been compared with a real PSP.
 
 ## Languages
 
