@@ -6,9 +6,9 @@ Static recompilation of *Hatsune Miku: Project DIVA extend* (PSP, NPJH50465 v1.0
 
 What has changed is in the [changelog](CHANGELOG.md). To install and play, see [INSTALL.md](INSTALL.md).
 
-## Recomp Settings
+## Recomp Settings (WORK IN PROGRESS)
 
-Press **F7** in the game window to remap keyboard and controller buttons, adjust audio and visual sync, or show the English menu guide. The sync slider adjusts display or audio output delay. See [settings instructions](docs/STATUS.md).
+Press **F7** in the game window to remap keyboard and controller buttons, adjust audio and visual sync, or show the English menu guide. The sync slider adjusts display or audio output delay. Please let me know if you have any more ideas for extra recomp UI settings/config menus. See [settings instructions](docs/STATUS.md).
 
 ## What the code already carries
 
@@ -48,7 +48,7 @@ still need to be mapped and verified for Extend. See the [original changelog](CH
 - The Free Play songs can be sorted with Select by name, best score, BPM or last played; the modules by name, those obtained or last played in.
 - L and R in the song list change the module worn, and Miku behind the menu changes into it.
 - Kagamine Rin's and Len's songs can be sung in the module worn, which the original game does not allow.
-- Discord's status shows what you are playing.
+- Discord's status shows what you are playing. (proud of this)
 
 **Rhythm Game Edit**
 - Edits made with your own music, put in `%LOCALAPPDATA%\ProjectDivaExtendRecomp\data\ms\MUSIC`: MP3, and also M4A, AAC, Ogg, Opus, FLAC, WAV or WMA.
@@ -58,23 +58,9 @@ still need to be mapped and verified for Extend. See the [original changelog](CH
 **Ad Hoc**
 - Ad Hoc's Send Data and Receive Data work between computers on the same local network, or between two copies of the game on one computer, with no PSP wireless. The first time, allow `diva.exe` on private networks when Windows asks. As on the PSP, an Edit made with a song from the Memory Stick needs that song on the computer that receives it too.
 
-**Languages and mods**
-- English, German, French, Spanish and Italian, besides the game's Japanese, with song names and lyrics in romaji if wanted.
-- Mods as folders of files that replace the game's, with nothing on disk changed.
-- **Note skins**: folders of pictures in `mods\notes`, chosen in Options > Notes.
-- **Module skins**: models of your own in `mods\modules` (IGB, binary FBX or PMX), worn over one of the game's modules and converted as the game starts.
+## Made with help from AI
 
-## Suggestions welcome
-
-I am accepting suggestions for things to add to the game. If there is something you would like to see, [open an issue](https://github.com/Rhalekey/ProjectDivaRecomp/issues).
-
-## Found a bug?
-
-Please report it. [Open an issue](https://github.com/Rhalekey/ProjectDivaRecomp/issues) saying what you were doing and what happened, with a screenshot if it helps. If the game failed or crashed, attach `build\logs\build.txt` and `build\logs\run.txt` from the project's folder. Your home folder is written as `%USERPROFILE%` in them, so your user name does not show in those paths, but give them a look first if you prefer. Never attach the game's files.
-
-## Made with AI, and a note to rights holders
-
-I made all of this project with AI (Claude, by Anthropic): the code, the tools, the translations and this documentation. I directed it and tested it, but I did not write it by hand, so expect mistakes.
+This project was aided with AI tools and directed by me, a novice coder. Expect mistakes. 
 
 I have tried to keep everything from the game out of this repository. If I have accidentally violated any right or broken any law, any company connected with the game can contact me by [opening an issue](https://github.com/Rhalekey/ProjectDivaRecomp/issues), and I will cooperate.
 
@@ -99,7 +85,7 @@ To play, double-click `Play.bat` once it is built. For development, a `dev.ini` 
 
 ## Graphics
 
-The recommended edition adds a **Graphics** row to the main menu: display mode (window, borderless or full screen), resolution (1x to 8x), smoothing, image shape (bars, crop or extend), blur and the frame rate counter. F11 or Alt+Enter switches between the window and full screen.
+The recommended edition adds a Graphics row to the main menu: display mode (window, borderless or full screen), resolution (1x to 8x), smoothing, image shape (bars, crop or extend), blur and the frame rate counter. F11 or Alt+Enter switches between the window and full screen.
 
 **Blur** fills the parts of a wider window that the game never drew with a blurred copy of the picture beside them. In a 16:9 window nothing is wider than the game's own picture, so the blur does nothing useful there and only costs time on the graphics card. **If you play in 16:9, turning Blur off is strongly recommended.** Keep it on for wider windows, such as 21:9 or 32:9.
 
