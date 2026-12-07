@@ -4,14 +4,12 @@
 
 This project runs *Hatsune Miku: Project DIVA extend* (PSP) natively on PC. It includes nothing from the game: each person uses their own copy, and the PC version is generated on their own computer. Do not share the game's files or anything the build generates from them.
 
-**Made with AI:** this project is made with the help of AI (Claude, by Anthropic), following the method of the [Project DIVA Recomp](https://github.com/Rhalekey/ProjectDivaRecomp) project it was ported from, whose author also credits AI. The full notice, including how companies connected with the game can reach me, is in the [README](README.md#made-with-ai-and-a-note-to-rights-holders).
-
 What the original project changed is in the [changelog](CHANGELOG.md).
 
 ## What you need
 
 - Windows 10 or 11.
-- The game's ISO: Japanese, **NPJH50465 v1.01**, the PlayStation Network edition. The build script checks its version by hash, so another version or a differently patched copy will be refused.
+- The game's ISO: Japanese, the PlayStation Network edition. The build script checks its version by hash, so another version or a differently patched copy will be refused.
 - The [PPSSPP](https://www.ppsspp.org/) emulator, only for step 2.
 - [Git](https://git-scm.com/downloads), only for step 1.
 - [Python](https://www.python.org/downloads/). On the first screen of its installer, tick **Add python.exe to PATH**.
@@ -23,7 +21,7 @@ What the original project changed is in the [changelog](CHANGELOG.md).
 In a folder with a simple path, such as `C:\ProjectDiva`, run:
 
 ```
-git clone --recursive https://github.com/<your-username>/ProjectDivaExtendRecomp.git
+git clone --recursive https://github.com/foursquared64/ProjectDivaExtendRecomp.git
 ```
 
 GitHub's "Download ZIP" button will not work, because it leaves out the recompiler, which is in a submodule.
@@ -76,10 +74,6 @@ F11 or Alt+Enter switches between the window and full screen.
 Xbox, PS4 and PS5 controllers and Nintendo's Pro Controller should work over USB or Bluetooth, as should many others. If one is on USB and does not respond, try a rear port. With more than one connected, they all work at once, as if they were one.
 
 Buttons go by position, not by what is printed on them. The bottom button is always the PSP's Cross: A on Xbox, ✕ on PlayStation and B on Nintendo.
-
-## If something goes wrong
-
-Open an [issue](https://github.com/Rhalekey/ProjectDivaExtendRecomp/issues) saying what you were doing, with the files `build\logs\build.txt` and `build\logs\run.txt`, from the project's folder. Your home folder is written as `%USERPROFILE%` in them, so your user name does not show in those paths, but give them a look first if you prefer. Never attach the game's files.
 
 | What appears | What to do |
 |---|---|
